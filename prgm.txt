@@ -1,0 +1,73 @@
+<?php
+//echo $_SERVER['DOCUMENT_ROOT'];
+
+$file = $_SERVER['DOCUMENT_ROOT'] 
+        . DIRECTORY_SEPARATOR . "excel_operations"
+        . DIRECTORY_SEPARATOR . "data"
+        . DIRECTORY_SEPARATOR . "input.xlsx";
+
+if (!file_exists($file)) {
+    die("File not found: " . $file);
+}
+
+
+
+
+require 'vendor/autoload.php';
+
+use PhpOffice\PhpSpreadsheet\IOFactory;
+
+
+$spreadsheet = IOFactory::load($file);
+
+// get original sheet
+$sheet = $spreadsheet->getSheetByName('sheet');
+
+// clone worksheet
+$spreadsheet_list = IOFactory::load("data/student_list.xlsx");
+$sheet_list = $spreadsheet_list->getActiveSheet();
+
+$data = $sheet_list->toArray();
+
+$count = 1;
+for ($i = 1; $i < sizeof($data); $i += 2) {
+
+    $newSheet = clone $sheet;
+    $newSheet->setTitle('ClonedSheet' . $count);
+    $spreadsheet->addSheet($newSheet);
+
+    // first student (always exists)
+    $newSheet->setCellValue('B4', $data[$i][1]);
+    $newSheet->setCellValue('B5', $data[$i][0]);
+	
+	 $newSheet->setCellValue('P4', 'Batch-'.$data[$i][2]);
+
+    // second student (check if exists)
+    if (isset($data[$i+1])) {
+        $newSheet->setCellValue('B13', $data[$i+1][1]);
+        $newSheet->setCellValue('B14', $data[$i+1][0]);
+		$newSheet->setCellValue('P13', 'Batch-'.$data[$i+1][2]);
+		
+		
+    } else {
+        // optional: leave empty or put placeholder
+        $newSheet->setCellValue('B13', '');
+        $newSheet->setCellValue('B14', '');
+		$newSheet->setCellValue('P13', '');
+		
+    }
+
+    $count++;
+}
+
+
+// save new file
+$writer = IOFactory::createWriter($spreadsheet, 'Xlsx');
+$writer->save('aoutput.xlsx');
+
+
+
+
+//print_r($data);
+
+?>
